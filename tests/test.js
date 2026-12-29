@@ -3,8 +3,9 @@ const fs = require('fs'), path = require('path');
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const m = html.match(/\/\/ <<CORE([\s\S]*?)\/\/ CORE>>/);
 if (!m) { console.error('CORE block not found'); process.exit(1); }
-const api = new Function(m[1] + '; return {transformCase,transformLines,countStats,findReplace,toSlug,toTitle,toCamel,toSnake,toKebab,dedupeLines};')();
+const api = new Function(m[1] + '; return {transformCase,transformLines,countStats,findReplace,toSlug,toTitle,toCamel,toSnake,toKebab,dedupeLines,wordFrequency};')();
 let fails = 0;
+const ok = (n, cond, extra) => { if (!cond) { fails++; console.log(`FAIL ${n}${extra ? ' — ' + extra : ''}`); } };
 const eq = (n, got, want) => { if (JSON.stringify(got) !== JSON.stringify(want)) {
   fails++; console.log(`FAIL ${n}\n  got  ${JSON.stringify(got)}\n  want ${JSON.stringify(want)}`); } };
 
@@ -39,6 +40,17 @@ eq('replace plain value', api.findReplace('a a a', 'a', 'b', false).value, 'b b 
 eq('replace regex', api.findReplace('a1 b2', '\\d', '#', true).value, 'a# b#');
 eq('replace bad regex', api.findReplace('x', '([', 'y', true).ok, false);
 eq('replace empty find', api.findReplace('abc', '', 'x', false).value, 'abc');
+
+
+// ---------- word frequency ----------
+const freq = api.wordFrequency('The cat sat. The cat ran. A dog ran. The cat ran again and again.');
+eq('frequency: top word is cat', freq[0].word, 'cat');
+eq('frequency: cat counted three times', freq[0].count, 3);
+ok('frequency: stop words excluded', freq.every(e => e.word !== 'the'));
+ok('frequency: only repeats shown', freq.every(e => e.count > 1));
+ok('frequency: sorted by count', freq.every((e, i, a) => i === 0 || a[i-1].count >= e.count));
+eq('frequency: empty text is empty', api.wordFrequency('').length, 0);
+eq('frequency: limit respected', api.wordFrequency('aa bb aa bb aa cc cc dd dd', 1).length, 1);
 
 console.log(fails ? `\n${fails} FAILURE(S)` : 'ALL TEXTKIT TESTS PASSED');
 process.exit(fails ? 1 : 0);

@@ -48,3 +48,9 @@ Pages → Deploy from a branch → `main` → `/ (root)`**.
 ## Licence
 
 MIT with Commons Clause. Copyright (c) 2026 Siddhant Neekhra. See [LICENSE.md](LICENSE.md).
+
+## What changed in 1.1
+
+**Word frequency.** After the counts, the page lists the words that appear more than once,
+most frequent first, with stop words (`the`, `and`, `with`…) excluded — a quick way to see what
+a text is actually about.

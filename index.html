@@ -87,6 +87,7 @@
       <div class="stat"><b id="s-lines">0</b><span>lines</span></div>
       <div class="stat"><b id="s-read">0m</b><span>reading time</span></div>
     </div>
+    <div id="freq" style="margin-top:14px"></div>
 
     <div class="grid">
       <div>
@@ -262,6 +263,29 @@
     var parts = String(text).split(find);
     return { ok: true, value: parts.join(replacement), count: parts.length - 1 };
   }
+
+  var STOP_WORDS = ['the','and','for','that','with','this','from','have','has','had','was','were',
+    'are','you','your','not','but','they','them','their','there','then','than','what','when','which',
+    'will','would','could','should','can','may','might','into','about','over','under','after','before',
+    'between','more','most','some','such','only','also','just','like','been','being','does','did',
+    'doing','done','its','it\'s','our','out','off','too','very','who','whom','how','why','all','any',
+    'each','both','few','many','much','other','own','same','so','than','that','these','those','through',
+    'until','while','where','here','she','him','his','her','hers','its','let','say','says','said',
+    'get','got','one','two','three','new','now','use','used','using','make','made','per','via'];
+
+  function wordFrequency(text, limit) {
+    var counts = {};
+    var words = String(text || '').toLowerCase().match(/[a-z\u00c0-\u024f']{2,}/g) || [];
+    words.forEach(function (word) {
+      if (STOP_WORDS.indexOf(word) !== -1) return;
+      counts[word] = (counts[word] || 0) + 1;
+    });
+    return Object.keys(counts)
+      .map(function (word) { return { word: word, count: counts[word] }; })
+      .filter(function (entry) { return entry.count > 1; })
+      .sort(function (a, b) { return b.count - a.count || a.word.localeCompare(b.word); })
+      .slice(0, limit || 12);
+  }
   // CORE>>
 
   if (typeof module !== 'undefined' && module.exports) {
@@ -286,6 +310,12 @@
     $('s-words').textContent = stats.words;
     $('s-lines').textContent = stats.lines;
     $('s-read').textContent = stats.minutes + 'm';
+    var top = wordFrequency($('input').value, 12);
+    $('freq').innerHTML = top.length
+      ? '<span class="note">most frequent: </span>' + top.map(function (e) {
+          return '<span class="note" style="margin-right:8px">' + e.word + ' &times;' + e.count + '</span>';
+        }).join('')
+      : '';
   }
 
   function apply(fn, label) {
